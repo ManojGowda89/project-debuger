@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>MB Inspector</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121b2f;
+      --panel-2: #1a2741;
+      --text: #dbe7ff;
+      --muted: #9db2d3;
+      --accent: #4fd1c5;
+      --accent-2: #7dd3fc;
+      --danger: #f87171;
+    }
+
+    body {
+      font-family: Segoe UI, Tahoma, sans-serif;
+      width: 460px;
+      background:
+        radial-gradient(circle at top right, rgba(125, 211, 252, 0.2), transparent 40%),
+        radial-gradient(circle at bottom left, rgba(79, 209, 197, 0.16), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      padding: 10px;
+      margin: 0;
+    }
+
+    .header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title {
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--accent-2);
+      font-size: 15px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .domain-chip {
+      border: 1px solid #385585;
+      background: #101e33;
+      border-radius: 999px;
+      padding: 3px 8px;
+      color: #c5ddff;
+      font-size: 11px;
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .tab-btn {
+      border: 1px solid #2f4267;
+      background: #101a2d;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #1f3b5f, #1a3f44);
+      border-color: #4fb1b7;
+      color: #ebfffe;
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .box {
+      background: linear-gradient(180deg, var(--panel), var(--panel-2));
+      padding: 8px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      max-height: 280px;
+      overflow: auto;
+      border: 1px solid #2a3a5a;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 260px;
+      border: 1px solid #2c4166;
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 11px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid #223250;
+      padding: 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #10203a;
+      color: #cfe4ff;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      font-weight: 600;
+    }
+
+    td {
+      color: #e4eeff;
+      word-break: break-word;
+    }
+
+    td.key-cell {
+      width: 34%;
+      color: #d0e1ff;
+    }
+
+    td.value-cell {
+      width: 66%;
+    }
+
+    .value-pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.35;
+      max-height: 170px;
+      overflow: auto;
+    }
+
+    .empty {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 2px 0;
+    }
+
+    .network-controls {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+
+    button.ctrl {
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid #35507c;
+      background: #0e1728;
+      color: var(--text);
+      padding: 0 8px;
+      font-size: 12px;
+    }
+
+    button.sync-btn {
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid #3e5f91;
+      background: #132546;
+      color: #deebff;
+      padding: 0 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    button.danger {
+      border-color: #7f2b36;
+      color: #ffd8d8;
+      background: #30171c;
+      cursor: pointer;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title">MB Inspector</div>
+    <div class="header-actions">
+      <button class="sync-btn" id="reloadSync">Reload Sync</button>
+      <div class="meta" id="status">Live updates: On</div>
+    </div>
+  </div>
+  <div class="domain-chip" id="currentDomain">Domain: loading...</div>
+
+  <div class="toolbar">
+    <button class="tab-btn active" data-panel="localPanel">Local Storage</button>
+    <button class="tab-btn" data-panel="sessionPanel">Session Storage</button>
+    <button class="tab-btn" data-panel="networkPanel">Network Logs</button>
+  </div>
+
+  <div id="localPanel" class="panel active">
+    <div class="hint">Current origin localStorage</div>
+    <div class="box">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody id="local"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="sessionPanel" class="panel">
+    <div class="hint">Current origin sessionStorage</div>
+    <div class="box">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody id="session"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="networkPanel" class="panel">
+    <div class="network-controls">
+      <button class="ctrl danger" id="clearLogs">Clear logs</button>
+    </div>
+    <div class="hint">Real-time logs for current domain only</div>
+    <div class="box">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Method</th>
+              <th>URL</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="network"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
