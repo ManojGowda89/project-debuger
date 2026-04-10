@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bridge Inspector</title>
+  <link rel="icon" href="assets/icon.webp" />
+  <style>
+    body {
+      margin: 0;
+      font-family: Segoe UI, Arial, sans-serif;
+      background: #0b1220;
+      color: #e8f0ff;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .top {
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #243757;
+      background: #121d33;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #223654;
+      background: #0f1a2f;
+    }
+
+    .tab-btn {
+      background: #152846;
+      border: 1px solid #36527f;
+      color: #e8f0ff;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .tab-btn.active {
+      background: #214577;
+      border-color: #5e8fd0;
+    }
+
+    button {
+      background: #1e365c;
+      border: 1px solid #395687;
+      color: #e8f0ff;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    #summary {
+      font-size: 12px;
+      color: #9fb4d8;
+    }
+
+    .panel {
+      display: none;
+      height: calc(100vh - 108px);
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .network-layout {
+      display: grid;
+      grid-template-rows: auto 1fr 180px;
+      height: 100%;
+    }
+
+    .net-toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 1px solid #203350;
+      background: #0d1628;
+    }
+
+    input,
+    select {
+      background: #0f2039;
+      color: #e8f0ff;
+      border: 1px solid #36527f;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    #searchInput {
+      min-width: 280px;
+      flex: 1;
+    }
+
+    .toggle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #bfd4f8;
+      white-space: nowrap;
+    }
+
+    .toggle-wrap input {
+      margin: 0;
+      transform: translateY(1px);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid #203352;
+      text-align: left;
+      padding: 8px;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    th {
+      background: #10213d;
+      position: sticky;
+      top: 0;
+    }
+
+    tbody {
+      background: #0d1629;
+    }
+
+    tr.group-row {
+      background: #102340;
+      cursor: pointer;
+    }
+
+    tr.group-row td {
+      color: #cde0ff;
+      font-weight: 600;
+      border-top: 1px solid #2d4d7c;
+      border-bottom: 1px solid #2d4d7c;
+    }
+
+    .group-meta {
+      color: #a9c1e8;
+      font-weight: 400;
+      margin-left: 8px;
+    }
+
+    .scroll {
+      height: 100%;
+      overflow: auto;
+    }
+
+    .detail {
+      border-top: 1px solid #223654;
+      background: #0a1322;
+      padding: 8px;
+      overflow: auto;
+    }
+
+    .detail-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .detail-tab-btn {
+      font-size: 11px;
+      border: 1px solid #355681;
+      background: #11213c;
+      color: #d4e4ff;
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .detail-tab-btn.active {
+      background: #1b3a66;
+      border-color: #5f8dcc;
+    }
+
+    .detail-pane {
+      display: none;
+      height: calc(100% - 30px);
+    }
+
+    .detail-pane.active {
+      display: block;
+    }
+
+    .label {
+      font-size: 11px;
+      color: #9fb4d8;
+      margin-bottom: 6px;
+    }
+
+    .duration-cell {
+      min-width: 90px;
+    }
+
+    .waterfall-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: #1c2f4d;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .waterfall-bar {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #22d3ee);
+    }
+
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      line-height: 1.35;
+      max-height: 100%;
+      overflow: auto;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      height: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+
+    .card {
+      border: 1px solid #2a4065;
+      border-radius: 8px;
+      background: #0d1628;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card h4 {
+      margin: 0;
+      padding: 8px;
+      font-size: 12px;
+      border-bottom: 1px solid #223654;
+      background: #12223d;
+    }
+
+    .card pre {
+      padding: 8px;
+      height: 100%;
+      box-sizing: border-box;
+    }
+
+    .table-card {
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .table-card .scroll {
+      height: auto;
+    }
+
+    .small-table {
+      font-size: 11px;
+    }
+
+    .small-table th,
+    .small-table td {
+      padding: 6px;
+    }
+
+    .kv-value-pre {
+      margin: 0;
+      max-height: 130px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .api-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 8px;
+      height: 100%;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+
+    .api-sidebar,
+    .api-main {
+      border: 1px solid #2a4065;
+      border-radius: 8px;
+      background: #0d1628;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .api-sidebar h4,
+    .api-main h4 {
+      margin: 0;
+      padding: 8px;
+      border-bottom: 1px solid #223654;
+      background: #12223d;
+      font-size: 12px;
+    }
+
+    .saved-list {
+      overflow: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .saved-item {
+      border: 1px solid #2d4c77;
+      border-radius: 6px;
+      background: #11213b;
+      padding: 6px;
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .api-main .content {
+      display: grid;
+      grid-template-rows: auto auto auto 1fr;
+      gap: 8px;
+      padding: 8px;
+      overflow: auto;
+    }
+
+    .api-row {
+      display: grid;
+      grid-template-columns: 100px 1fr;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: #bdd2f7;
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+      background: #0f2039;
+      color: #e8f0ff;
+      border: 1px solid #36527f;
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 12px;
+      font-family: Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <strong> Bridge Inspector</strong>
+      <div id="summary">Waiting for extension events...</div>
+    </div>
+    <button id="clearBtn">Clear Events</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-panel="networkPanel">Network</button>
+    <button class="tab-btn" data-panel="storagePanel">Storage</button>
+    <button class="tab-btn" data-panel="apiPanel">API Client</button>
+    <button class="tab-btn" data-panel="eventsPanel">Raw Events</button>
+  </div>
+
+  <section id="networkPanel" class="panel active">
+    <div class="network-layout">
+      <div class="net-toolbar">
+        <select id="domainFilter">
+          <option value="__all__">All domains</option>
+        </select>
+        <select id="typeFilter">
+          <option value="__all__">All types</option>
+          <option value="xhr">xhr</option>
+          <option value="fetch">fetch</option>
+          <option value="script">script</option>
+          <option value="image">image</option>
+          <option value="stylesheet">stylesheet</option>
+          <option value="document">document</option>
+          <option value="websocket">websocket</option>
+          <option value="other">other</option>
+        </select>
+        <input id="searchInput" placeholder="Filter by URL, method, status..." />
+        <label class="toggle-wrap">
+          <input id="groupByDomain" type="checkbox" />
+          Group By Domain
+        </label>
+      </div>
+
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 95px;">Time</th>
+              <th style="width: 70px;">Method</th>
+              <th>URL</th>
+              <th style="width: 60px;">Status</th>
+              <th style="width: 80px;">Type</th>
+              <th style="width: 120px;">Duration</th>
+            </tr>
+          </thead>
+          <tbody id="networkRows"></tbody>
+        </table>
+      </div>
+
+      <div class="detail">
+        <div class="label">Selected Request Details</div>
+        <div class="detail-tabs">
+          <button class="detail-tab-btn active" data-detail-pane="overviewPane">Overview</button>
+          <button class="detail-tab-btn" data-detail-pane="headersPane">Headers</button>
+          <button class="detail-tab-btn" data-detail-pane="responsePane">Response</button>
+          <button class="detail-tab-btn" data-detail-pane="timingPane">Timing</button>
+        </div>
+        <div id="overviewPane" class="detail-pane active">
+          <pre id="overviewDetail">Select a request row to inspect headers and metadata.</pre>
+          <div class="row-actions">
+            <button id="resendBtn">Resend Request</button>
+            <button id="saveAsRequestBtn">Save To API Client</button>
+          </div>
+        </div>
+        <div id="headersPane" class="detail-pane">
+          <pre id="headersDetail">Select a request row to inspect request and response headers.</pre>
+        </div>
+        <div id="responsePane" class="detail-pane">
+          <pre id="responseDetail">Select a request row to inspect API response body.</pre>
+        </div>
+        <div id="timingPane" class="detail-pane">
+          <pre id="timingDetail">Select a request row to inspect timing breakdown.</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="storagePanel" class="panel">
+    <div class="two-col">
+      <div class="card table-card">
+        <h4>Latest localStorage snapshot</h4>
+        <div class="scroll">
+          <table class="small-table">
+            <thead>
+              <tr><th style="width: 35%;">Key</th><th>Value</th></tr>
+            </thead>
+            <tbody id="localSnapshotTable"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card table-card">
+        <h4>Latest sessionStorage snapshot</h4>
+        <div class="scroll">
+          <table class="small-table">
+            <thead>
+              <tr><th style="width: 35%;">Key</th><th>Value</th></tr>
+            </thead>
+            <tbody id="sessionSnapshotTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="apiPanel" class="panel">
+    <div class="api-layout">
+      <div class="api-sidebar">
+        <h4>Saved Requests</h4>
+        <div class="saved-list" id="savedRequests"></div>
+      </div>
+
+      <div class="api-main">
+        <h4>Request Builder</h4>
+        <div class="content">
+          <div class="api-row">
+            <span>Method</span>
+            <select id="apiMethod">
+              <option>GET</option>
+              <option>POST</option>
+              <option>PUT</option>
+              <option>PATCH</option>
+              <option>DELETE</option>
+            </select>
+          </div>
+
+          <div class="api-row">
+            <span>URL</span>
+            <input id="apiUrl" placeholder="https://api.example.com/resource" />
+          </div>
+
+          <div class="api-row">
+            <span>Headers JSON</span>
+            <textarea id="apiHeaders" placeholder='{"Content-Type":"application/json"}'></textarea>
+          </div>
+
+          <div class="api-row">
+            <span>Body</span>
+            <textarea id="apiBody" placeholder='{"key":"value"}'></textarea>
+          </div>
+
+          <div class="row-actions">
+            <button id="apiSendBtn">Send</button>
+            <button id="apiSaveBtn">Save</button>
+            <button id="apiImportCurlBtn">Import cURL</button>
+            <button id="apiDeleteBtn">Delete Saved</button>
+          </div>
+
+          <div class="api-row">
+            <span>cURL Input</span>
+            <textarea id="curlInput" placeholder="Paste curl command here"></textarea>
+          </div>
+
+          <div class="card" style="height: 280px;">
+            <h4>Response</h4>
+            <pre id="apiResponse">Run a request to see response.</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="eventsPanel" class="panel">
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 120px;">Time</th>
+            <th style="width: 120px;">Type</th>
+            <th style="width: 120px;">Source</th>
+            <th>Payload</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
