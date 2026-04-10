@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "MB Inspector",
+  "name": "Bridge Inspector",
   "version": "1.0",
   "description": "Inspect localStorage, sessionStorage, and network calls",
   "permissions": ["storage", "scripting", "tabs", "webRequest"],
